@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 لعبة الأسئلة</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .game-container { text-align: right; padding: 20px; }
+        .question-box { background: #f9f9f9; border-radius: 15px; padding: 30px; margin: 20px 0; border: 1px solid #ddd; }
+        .question-text { font-size: 20px; font-weight: bold; margin-bottom: 25px; padding: 15px; background: white; border-radius: 10px; border-right: 5px solid #667eea; color: #222; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        @media (max-width: 500px) { .options-grid { grid-template-columns: 1fr; } }
+        .option-btn {
+            background: white; border: 2px solid #ddd; border-radius: 12px; padding: 15px;
+            font-size: 16px; cursor: pointer; transition: all 0.3s; text-align: right;
+            color: #1a1a1a; /* ★★★★★ النص أسود غامق الآن ★★★★★ */
+            font-weight: 500;
+        }
+        .option-btn:hover:not(.disabled) { transform: scale(1.02); border-color: #667eea; background: #f0f2ff; }
+        .option-btn.correct { background: #28a745; color: white; border-color: #28a745; }
+        .option-btn.wrong { background: #dc3545; color: white; border-color: #dc3545; }
+        .option-btn.disabled { cursor: default; opacity: 0.8; }
+        .progress-bar { background: #e9ecef; border-radius: 10px; height: 10px; margin: 20px 0; }
+        .progress-bar .fill { background: linear-gradient(90deg, #667eea, #764ba2); height: 100%; border-radius: 10px; transition: width 0.5s; }
+        .score-display { font-size: 16px; color: #555; margin: 10px 0; }
+        .result-box { text-align: center; padding: 40px; }
+        .result-box .big-score { font-size: 72px; font-weight: bold; color: #764ba2; }
+        .result-box .stars { font-size: 48px; }
+        .game-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 30px; }
+        .game-buttons .restart { background: #28a745; color: white; border: none; padding: 12px 25px; border-radius: 50px; font-weight: bold; cursor: pointer; }
+        .game-buttons .back { background: #6c757d; color: white; border: none; padding: 12px 25px; border-radius: 50px; font-weight: bold; cursor: pointer; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container game-container">
+        <h1>🎮 لعبة الأسئلة</h1>
+        <div class="progress-bar"><div class="fill" id="progressFill" style="width: 0%"></div></div>
+        <div class="score-display" id="scoreDisplay">السؤال 0 من 0 | النتيجة: 0</div>
+
+        <div id="gameArea">
+            <div class="question-box">
+                <div class="question-text" id="questionText">جاري التحميل...</div>
+                <div class="options-grid" id="optionsContainer"></div>
+            </div>
+        </div>
+
+        <div id="resultArea" class="hidden result-box">
+            <div class="stars" id="starsDisplay">⭐⭐⭐</div>
+            <div class="big-score" id="finalScore">0/0</div>
+            <div style="font-size:24px; margin:20px 0;" id="resultMessage">أحسنت!</div>
+            <div class="game-buttons">
+                <button class="restart" onclick="restartGame()">🔄 إعادة اللعبة</button>
+                <button class="back" onclick="goBack()">🔙 العودة</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let questions = JSON.parse(localStorage.getItem('questions')) || [];
+        let currentIndex = 0, score = 0, isAnswered = false;
+
+        const gameArea = document.getElementById('gameArea');
+        const resultArea = document.getElementById('resultArea');
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const progressFill = document.getElementById('progressFill');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+
+        function startGame() {
+            if (!questions || questions.length === 0) {
+                questions = generateDefaultQuestions();
+                localStorage.setItem('questions', JSON.stringify(questions));
+            }
+            // ★★★★★ خلط الأسئلة عند البدء لأول مرة ★★★★★
+            questions = shuffleArray(questions);
+            localStorage.setItem('questions', JSON.stringify(questions));
+            
+            currentIndex = 0; score = 0; isAnswered = false;
+            gameArea.classList.remove('hidden');
+            resultArea.classList.add('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentIndex >= questions.length) { endGame(); return; }
+            const q = questions[currentIndex];
+            questionText.textContent = `السؤال ${currentIndex+1}: ${q.question}`;
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = `${String.fromCharCode(65+idx)}. ${opt}`;
+                btn.dataset.index = idx;
+                btn.onclick = () => selectOption(idx);
+                optionsContainer.appendChild(btn);
+            });
+            const progress = ((currentIndex) / questions.length) * 100;
+            progressFill.style.width = progress + '%';
+            scoreDisplay.textContent = `السؤال ${currentIndex+1} من ${questions.length} | النتيجة: ${score}`;
+            isAnswered = false;
+        }
+
+        function selectOption(selected) {
+            if (isAnswered) return;
+            isAnswered = true;
+            const q = questions[currentIndex];
+            const correct = (selected === q.correct);
+            if (correct) score++;
+
+            const btns = optionsContainer.querySelectorAll('.option-btn');
+            btns.forEach((btn, idx) => {
+                btn.classList.add('disabled');
+                if (idx === q.correct) btn.classList.add('correct');
+                if (idx === selected && !correct) btn.classList.add('wrong');
+            });
+            setTimeout(() => { currentIndex++; showQuestion(); }, 1500);
+        }
+
+        function endGame() {
+            gameArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+            const total = questions.length;
+            const percent = Math.round((score/total)*100);
+            let stars = '⭐', msg = 'حاول مرة أخرى!';
+            if (percent >= 90) { stars = '⭐⭐⭐'; msg = 'ممتاز! أنت خبير! 🎉'; }
+            else if (percent >= 70) { stars = '⭐⭐'; msg = 'جيد جداً! 💪'; }
+            else if (percent >= 50) { stars = '⭐'; msg = 'ليس سيئاً، استمر! 📚'; }
+            document.getElementById('starsDisplay').textContent = stars;
+            document.getElementById('finalScore').textContent = `${score}/${total}`;
+            document.getElementById('resultMessage').textContent = msg;
+            progressFill.style.width = '100%';
+        }
+
+        // ★★★★★ إعادة اللعبة بأسئلة مخلوطة حديثاً ★★★★★
+        function restartGame() {
+            questions = shuffleArray(JSON.parse(localStorage.getItem('questions')) || []);
+            localStorage.setItem('questions', JSON.stringify(questions));
+            startGame();
+        }
+
+        function goBack() { window.location.href = 'index.html'; }
+
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length-1; i>0; i--) {
+                const j = Math.floor(Math.random()*(i+1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function generateDefaultQuestions() {
+            const defs = [
+                { question: 'ما هو لون السماء؟', options: ['أزرق', 'أحمر', 'أخضر', 'أسود'], correct: 0 },
+                { question: 'كم عدد أرجل القطة؟', options: ['2', '4', '6', '8'], correct: 1 },
+                { question: 'أي كوكب هو الأقرب للشمس؟', options: ['الأرض', 'الزهرة', 'عطارد', 'المريخ'], correct: 2 }
+            ];
+            let all = [];
+            for (let i=0; i<10; i++) defs.forEach(d => all.push({...d, question: d.question + ` (${i+1})` }));
+            return shuffleArray(all).slice(0,30);
+        }
+
+        window.onload = startGame;
+    </script>
+</body>
+</html>

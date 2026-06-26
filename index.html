@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ملخص ذكي + لعبة أسئلة</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- إضافة مكتبة PDF.js (تعمل في الصفحة الرئيسية) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 محلل الملفات الذكي</h1>
+        <p>ارفع ملف PDF أو صورة وسنقوم بتلخيصه وعمل لعبة أسئلة</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <p>📤 اضغط هنا لرفع الملف</p>
+            <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg" hidden>
+        </div>
+
+        <div id="loading" style="display:none;">
+            <div class="spinner"></div>
+            <p>جاري المعالجة... قد يستغرق هذا دقيقة</p>
+        </div>
+
+        <div id="result" style="display:none;">
+            <h2>✅ تمت المعالجة بنجاح!</h2>
+            <div class="buttons">
+                <button onclick="showSummary()">📄 عرض الملخص</button>
+                <button onclick="startGame()">🎮 ابدأ اللعبة</button>
+            </div>
+        </div>
+
+        <!-- أزرار إضافية للوصول السريع -->
+        <div style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">
+            <p style="color: #888; font-size: 14px;">أو يمكنك الدخول مباشرة إلى:</p>
+            <div class="buttons">
+                <button onclick="window.location.href='summary.html'" style="background: #6c757d;">📄 الملخص</button>
+                <button onclick="window.location.href='game.html'" style="background: #28a745;">🎮 اللعبة</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
